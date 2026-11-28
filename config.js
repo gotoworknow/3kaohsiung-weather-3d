@@ -24,6 +24,14 @@
     dirN: d => ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.round(d / 45) % 8],
     sgn: h => (h >= 0 ? '+' : '−') + Math.abs(h).toFixed(2) + ' m',
     midTW: () => Math.floor((Date.now() + 288e5) / 864e5) * 864e5 - 288e5,
+    dayIdx: () => {
+      const v = App.S.weekday;
+      return (v === undefined || v === '' || v == 'auto') ? new Date(App.midTW() + 12 * 36e5).getUTCDay() : +v;
+    },
+    dayCount: () => {
+      const d = App.dayIdx();
+      return d === 0 ? 7 : d;
+    },
     tpe: () => (Date.now() / 36e5 + 8) % 24,
     mon: () => new Date(Date.now() + 8 * 36e5).getUTCMonth(),
     seasonOf: m => (m >= 2 && m <= 4 ? 'spring' : m <= 7 && m >= 5 ? 'summer' : m <= 10 && m >= 8 ? 'autumn' : 'winter'),
@@ -50,7 +58,7 @@
     SN: { spring: '春', summer: '夏', autumn: '秋', winter: '冬' },
 
     // 四季配色與樹木參數
-GR: { spring: 0xb7e39a, summer: 0x86d36f, autumn: 0xe3c76d, winter: 0xd8c284 },
+    GR: { spring: 0xb7e39a, summer: 0x86d36f, autumn: 0xe3c76d, winter: 0xd8c284 },
     CR: {
       spring: [0xb6e388, 0xaee07e, 0xc0e894, 0xa5d976],
       summer: [0x2f8f4e, 0x2a8448, 0x369a56, 0x267841],
@@ -70,15 +78,15 @@ GR: { spring: 0xb7e39a, summer: 0x86d36f, autumn: 0xe3c76d, winter: 0xd8c284 },
     },
     FALLN: { spring: 50, summer: 40, autumn: 110, winter: 60 },
 
-    // 港口每週排程
+    // 港口與生態每週排程
     WK: {
-      1: { n: '週一：空貨櫃船漂浮，不靠港', v: 'cargo', dock: 0, fill: 'empty', cap: 3, yh: 3, ycap: 3, cm: 'off' },
-      2: { n: '週二：堆場 3 層・船靠港・吊臂最高 1 層貨櫃', v: 'cargo', dock: 1, fill: 'rand', cap: 1, yh: 3, ycap: 3, cm: 'ops' },
-      3: { n: '週三：堆場 2 層・船靠港・吊臂最高 2 層貨櫃', v: 'cargo', dock: 1, fill: 'rand', cap: 2, yh: 2, ycap: 2, cm: 'ops' },
-      4: { n: '週四：堆場 1 層・船靠港・吊臂最高 3 層貨櫃', v: 'cargo', dock: 1, fill: 'rand', cap: 3, yh: 1, ycap: 1, cm: 'ops' },
-      5: { n: '週五：滿載貨櫃船漂浮，不靠港', v: 'cargo', dock: 0, fill: 'full', cap: 3, yh: 0, ycap: 3, cm: 'off' },
-      6: { n: '週六：白色雙層觀光遊艇停泊・吊臂固定鎖定', v: 'yacht', dock: 1, fill: 'empty', cap: 3, yh: 2, ycap: 3, cm: 'locked' },
-      0: { n: '週日：觀光遊艇漂浮・吊臂整理堆場', v: 'yacht', dock: 0, fill: 'empty', cap: 3, yh: 'rand', ycap: 3, cm: 'tidy' }
+      1: { n: '週一：空貨櫃船漂浮，不靠港｜1 鳥 / 1 鼠', v: 'cargo', dock: 0, fill: 'empty', cap: 3, yh: 3, ycap: 3, cm: 'off' },
+      2: { n: '週二：堆場 3 層・船靠港・吊臂最高 1 層貨櫃｜2 鳥 / 2 鼠', v: 'cargo', dock: 1, fill: 'rand', cap: 1, yh: 3, ycap: 3, cm: 'ops' },
+      3: { n: '週三：堆場 2 層・船靠港・吊臂最高 2 層貨櫃｜3 鳥 / 3 鼠', v: 'cargo', dock: 1, fill: 'rand', cap: 2, yh: 2, ycap: 2, cm: 'ops' },
+      4: { n: '週四：堆場 1 層・船靠港・吊臂最高 3 層貨櫃｜4 鳥 / 4 鼠', v: 'cargo', dock: 1, fill: 'rand', cap: 3, yh: 1, ycap: 1, cm: 'ops' },
+      5: { n: '週五：滿載貨櫃船漂浮，不靠港｜5 鳥 / 5 鼠', v: 'cargo', dock: 0, fill: 'full', cap: 3, yh: 0, ycap: 3, cm: 'off' },
+      6: { n: '週六：白色雙層觀光遊艇停泊・吊臂固定鎖定｜6 鳥 / 6 鼠', v: 'yacht', dock: 1, fill: 'empty', cap: 3, yh: 2, ycap: 3, cm: 'locked' },
+      0: { n: '週日：觀光遊艇漂浮・吊臂整理堆場｜7 鳥 / 7 鼠', v: 'yacht', dock: 0, fill: 'empty', cap: 3, yh: 'rand', ycap: 3, cm: 'tidy' }
     },
 
     // 共用氣象與執行狀態

@@ -1,5 +1,5 @@
 (function (App) {
-  const { PI, S, runtime, DOOR, KX, KZ, rnd, seasonOf, mon } = App;
+  const { PI, S, runtime, DOOR, KX, KZ, rnd, seasonOf, mon, dayCount } = App;
   const { sc, M, add, lab, glowTex, turnTo, free, pick, stage } = App;
   const { trees, clumps } = stage;
 
@@ -10,7 +10,7 @@
     return { o, sp, r, pause, t: pick(r), w: 0, ph: rnd(0, 6), mv: 0 };
   }
 
-function stepW(k, dt) {
+  function stepW(k, dt) {
     const o = k.o;
     if (k.w > 0) { k.w -= dt; k.mv = 0; return; }
     const distGoal = Math.hypot(k.t[0] - o.position.x, k.t[1] - o.position.z);
@@ -151,7 +151,7 @@ function stepW(k, dt) {
   }
   [cat, dog].forEach(P => { P.zz = lab('Zzz', 0.7, '#fff6c8'); P.zz.visible = false; sc.add(P.zz); });
 
-  // ========== 小鳥 ==========
+  // ========== 小鳥（依星期顯示 1～7 隻） ==========
   const rbt = () => [rnd(-11, 11), rnd(2.5, 8), rnd(-10, 6)];
   const treePos = sp => {
     const t = sp.tr, c = t.cr[sp.ci], S1 = t.g.scale.x, Rr = c.geometry.parameters.radius * Math.max(c.scale.x, 0.55);
@@ -176,8 +176,8 @@ function stepW(k, dt) {
     const r = Math.random();
     return rainy ? (r < 0.65 ? spotTree() : spotRoof()) : r < 0.35 ? spotTree() : r < 0.55 ? spotRoof() : r < 0.85 ? spotGround() : spotAir();
   };
-  const birds = [0x7ec8ff, 0xffd166, 0xff8fa3].map(c => {
-    const g = new THREE.Group(); g.rotation.order = 'YXZ'; sc.add(g); const m = M(c);
+  const birds = [0x7ec8ff, 0xffd166, 0xff8fa3, 0x9be7a8, 0xc7a8ff, 0xffae75, 0xf7f3e9].map(c => {
+    const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.visible = false; sc.add(g); const m = M(c);
     add(new THREE.SphereGeometry(0.2, 14, 10), m, 0, 0, 0, g).scale.set(0.9, 0.9, 1.3);
     add(new THREE.SphereGeometry(0.13, 12, 10), m, 0, 0.1, 0.24, g);
     add(new THREE.ConeGeometry(0.04, 0.12, 6), M(0xffa94d), 0, 0.09, 0.38, g).rotation.x = PI / 2;
@@ -187,11 +187,22 @@ function stepW(k, dt) {
       return { p, q };
     });
     g.position.set(rnd(-8, 8), rnd(3, 7), rnd(-8, 3));
-    return { g, wings, st: 'fly', sp: spotAir(), v: rnd(2.2, 3.4), ph: rnd(0, 6), tm: 0, sub: 0, ss: 0, look: 0, ty: 0 };
+    return { g, wings, st: 'fly', sp: spotAir(), v: rnd(2.2, 3.4), ph: rnd(0, 6), tm: 0, sub: 0, ss: 0, look: 0, ty: 0, active: false };
   });
 
-  // ========== 夜晚：小老鼠、手電筒與螢火蟲 ==========
-  const mice = [0, 1, 2].map(() => {
+  function syncBirdCount() {
+    const count = dayCount();
+    birds.forEach((b, i) => {
+      const act = i < count;
+      if (act !== b.active) {
+        b.active = act;
+        b.g.visible = act;
+      }
+    });
+  }
+
+  // ========== 夜晚：小老鼠（依星期顯示 1～7 隻）、手電筒與螢火蟲 ==========
+  const mice = [0, 1, 2, 3, 4, 5, 6].map(() => {
     const g = new THREE.Group(); g.scale.setScalar(0.001); g.visible = false; sc.add(g);
     const m = M(0x9a9aa6), pk = M(0xffb3c1);
     add(new THREE.SphereGeometry(0.1, 12, 10), m, 0, 0.1, 0, g).scale.set(0.8, 0.8, 1.5);
@@ -260,11 +271,12 @@ function stepW(k, dt) {
     beam.position.set(hx, hy, hz); beam.lookAt(aimC); beam.scale.setScalar(len / 4); bm.opacity = 0.14 * LV;
     spot.position.set(hx, hy, hz); spot.target.position.copy(aimC); spot.intensity = beamOn ? 2.2 * LV : 0;
 
-    mice.forEach(m => {
-      const mk2 = m.k, g = m.g;
-      if (NIGHT && !mk2.on) { mk2.on = 1; const p = pick(0.12); g.position.set(p[0], 0, p[1]); mk2.t = pick(0.12); mk2.w = 0; }
-      if (!NIGHT && mk2.on) mk2.on = 0;
-      mk2.s += (((NIGHT && mk2.on) ? 1 : 0) - mk2.s) * Math.min(1, dt * 2);
+    const count = dayCount();
+    mice.forEach((m, idx) => {
+      const mk2 = m.k, g = m.g, allow = NIGHT && idx < count;
+      if (allow && !mk2.on) { mk2.on = 1; const p = pick(0.12); g.position.set(p[0], 0, p[1]); mk2.t = pick(0.12); mk2.w = 0; }
+      if (!allow && mk2.on) mk2.on = 0;
+      mk2.s += ((allow ? 1 : 0) - mk2.s) * Math.min(1, dt * 2);
       g.visible = mk2.s > 0.04; g.scale.setScalar(Math.max(0.001, mk2.s));
       if (!g.visible) return;
       if (mk2.cd > 0) mk2.cd -= dt;
@@ -350,7 +362,7 @@ function stepW(k, dt) {
       if ((k.mt -= dt) <= 0) {
         k.mt = rnd(3, 7); const r = Math.random();
         if (isCat) {
-          const gb = birds.filter(b => b.st == 'ground');
+          const gb = birds.filter(b => b.active && b.st == 'ground');
           if (NIGHT) { if (!w.r) startRoof(k); }
           else if (r < 0.25 && gb.length) { k.tg = gb[Math.floor(Math.random() * gb.length)]; k.mode = 'cb'; k.mt = rnd(5, 8); }
           else if (r < 0.5 && clumps.length) {
@@ -369,7 +381,7 @@ function stepW(k, dt) {
       }
     } else if (m == 'cb') {
       const b = k.tg, bp = b.g.position, dd = Math.hypot(bp.x - o.x, bp.z - o.z);
-      if (b.st != 'ground' || (k.mt -= dt) <= 0) end(rnd(2, 4));
+      if (!b.active || b.st != 'ground' || (k.mt -= dt) <= 0) end(rnd(2, 4));
       else if (dd < 1.2) { b.sp = chooseSpot(!!w.r || NIGHT); b.st = 'fly'; b.v = rnd(2.6, 3.8); k.pj = 0.3; end(rnd(2, 4)); }
       else { sp(1.7); k.sl = 1; k.t = [bp.x, bp.z]; k.w = 0; stepW(k, dt); }
     } else if (m == 'gs') {
@@ -525,9 +537,9 @@ function stepW(k, dt) {
           else if (NIGHT) { const on = mice.filter(m => m.k.on && m.k.s > 0.5); if (on.length && r < 0.6) { k.mouse = on[Math.floor(Math.random() * on.length)]; k.mode = 'light'; k.mt = rnd(4, 7); } }
           else if (r < 0.3 && rest.length) { k.ball = rest[Math.floor(Math.random() * rest.length)]; k.mode = 'fetch'; k.mt = 10; }
           else if (r < 0.7) {
-            const kind = Math.floor(Math.random() * 3), gb = birds.filter(b => b.st == 'ground'), bs = gb.length ? gb : birds;
-            k.tg = kind == 0 && !catW.in && !catW.up ? { o: catW.o, pk: catW } : kind == 1 && !dogW.in ? { o: dogW.o, pk: dogW } : { o: bs[Math.floor(Math.random() * bs.length)].g, pk: null };
-            k.mode = 'chase'; k.mt = rnd(6, 10);
+            const kind = Math.floor(Math.random() * 3), gb = birds.filter(b => b.active && b.st == 'ground'), activeBirds = birds.filter(b => b.active), bs = gb.length ? gb : activeBirds;
+            k.tg = kind == 0 && !catW.in && !catW.up ? { o: catW.o, pk: catW } : kind == 1 && !dogW.in ? { o: dogW.o, pk: dogW } : bs.length ? { o: bs[Math.floor(Math.random() * bs.length)].g, pk: null } : null;
+            if (k.tg) { k.mode = 'chase'; k.mt = rnd(6, 10); }
           }
         }
       } else if (k.mode == 'fetch') {
@@ -551,11 +563,11 @@ function stepW(k, dt) {
         }
       } else if (k.mode == 'chase') {
         const g = k.tg;
-        if (!g || (k.mt -= dt) <= 0 || (g.pk && (g.pk.in || g.pk.up))) { k.mode = 'idle'; k.mt = rnd(2, 5); }
+        if (!g || !g.o.visible || (k.mt -= dt) <= 0 || (g.pk && (g.pk.in || g.pk.up))) { k.mode = 'idle'; k.mt = rnd(2, 5); }
         else {
           const tp = g.o.position, dd = Math.hypot(tp.x - P.x, tp.z - P.z); k.sp = 2.1; k.t = [tp.x, tp.z]; k.w = 0;
           if (g.pk && dd < 2.6) flee(g.pk, P);
-          birds.forEach(b => { if (b.st != 'fly' && Math.hypot(b.g.position.x - P.x, b.g.position.z - P.z) < 1.4) { b.sp = chooseSpot(!!w.r || NIGHT); b.st = 'fly'; b.v = rnd(2.6, 3.8); } });
+          birds.forEach(b => { if (b.active && b.st != 'fly' && Math.hypot(b.g.position.x - P.x, b.g.position.z - P.z) < 1.4) { b.sp = chooseSpot(!!w.r || NIGHT); b.st = 'fly'; b.v = rnd(2.6, 3.8); } });
           if (g.pk && dd < 0.7) { k.mode = 'cheer'; k.mt = 1; } else stepW(k, dt);
         }
       } else { k.mt -= dt; if (k.mt <= 0) { k.mode = 'idle'; k.mt = rnd(2, 4); } }
@@ -567,6 +579,7 @@ function stepW(k, dt) {
   function birdsUpdate(dt, w, dayOn) {
     const tm = runtime.tm, NIGHT = runtime.NIGHT, rainy = !!w.r || !dayOn;
     birds.forEach(b => {
+      if (!b.active) return;
       const g = b.g, wf = tz => b.wings.forEach(q => q.p.rotation.z += (tz * q.q - q.p.rotation.z) * Math.min(1, dt * 14));
       const look = () => {
         b.look -= dt; if (b.look < 0) { b.ty = rnd(-PI, PI); b.look = rnd(1, 3); }
@@ -618,6 +631,7 @@ function stepW(k, dt) {
 
   App.livingWorld = {
     update(dt, w, snowF, dayOn) {
+      syncBirdCount();
       heroUpdate(dt, w, snowF);
       boyUpdate(dt, w);
       pets.forEach(a => petUpdate(a, dt, w));

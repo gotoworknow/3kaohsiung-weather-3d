@@ -1,5 +1,5 @@
 (function (App) {
-  const { PI, WK, S, RZ0, RZ1, RZC, runtime, rnd, fmt, sgn, midTW } = App;
+  const { PI, WK, S, RZ0, RZ1, RZC, runtime, rnd, fmt, sgn, midTW, dayIdx } = App;
   const { sc, M, add, labDyn, glowTex, concrete, RIVP, climate } = App;
 
   // ========== 西側高雄港：海面、碼頭、潮位尺 ==========
@@ -271,11 +271,6 @@
     hTex.needsUpdate = true;
   }
 
-  function dayIdx() {
-    const v = S.weekday;
-    return (v === undefined || v === '' || v == 'auto') ? new Date(midTW() + 12 * 36e5).getUTCDay() : +v;
-  }
-
   function applyMode(d) {
     const cf = WK[d];
     shipCap = cf.cap; yardCap = cf.ycap; craneMode = cf.cm;
@@ -331,7 +326,7 @@
     return t;
   }
 
-const rvT = mkFlowTex('water'), arT = mkFlowTex('arrow');
+  const rvT = mkFlowTex('water'), arT = mkFlowTex('arrow');
   const shp = P => new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1])));
   // 合併主河道與出海口為單一多邊形，避免半透明時西側交界處重複疊加
   const FULL_RIVP = [[-10.05, RZ0], ...RIVP.filter(p => p[0] > 0), [-10.05, RZ1]];
