@@ -154,7 +154,7 @@
   add(new THREE.BoxGeometry(0.5, 1.2, 0.5), M(0xe7c9a9), 1.1, 3.6, -0.6, house);
 
   // 障礙物與樹木（樹冠使用 4 組材質以支援秋天混綠效果）
-const INS = [[-9.7, -7.2, 0.5], [1.9, 2.3, 0.6], [3.4, 2.3, 0.6], [4.9, 2.3, 0.6], [5.9, 6.3, 0.6], [6.7, 6.2, 0.6], [-8.6, -1, 1.3], [-7.15, -1.1, 1.7], [7.2, 7.3, 0.5], [0.4, -1.4, 1.1]];
+  const INS = [[-9.7, -7.2, 0.5], [1.9, 2.3, 0.6], [3.4, 2.3, 0.6], [4.9, 2.3, 0.6], [5.9, 6.3, 0.6], [6.7, 6.2, 0.6], [-8.6, -1, 1.3], [-7.15, -1.1, 1.7], [7.2, 7.3, 0.5], [0.4, -1.4, 1.1]];
   const trees = [], crMs = [0, 1, 2, 3].map(() => M(0x6ccb79)), trM = M(0x9c6f4e);
   for (let n = 0, tr = 0, N = 4 + Math.floor(Math.random() * 4); n < N && tr < 400; tr++) {
     const a = rnd(0, PI * 2), d = Math.sqrt(Math.random()) * 9, x = Math.cos(a) * d, z = Math.sin(a) * d, sc0 = rnd(0.85, 1.3);
@@ -311,14 +311,14 @@ const INS = [[-9.7, -7.2, 0.5], [1.9, 2.3, 0.6], [3.4, 2.3, 0.6], [4.9, 2.3, 0.6
     else tuft.push(add(new THREE.ConeGeometry(0.12, 0.35, 6), M(0x86d36f), x, 0.17, z));
   }
 
-  // 障礙物與可行走區域判定（含愛河小橋與南岸草地）
+  // 障礙物與可行走區域判定（含愛河小橋、南岸草地與動態月份主物件避讓）
   const OBS = INS.concat(trees.map(t => [t.g.position.x, t.g.position.z, 0.7 * t.g.scale.x]));
   const free = (x, z, r) => {
     if (Math.abs(x) <= Math.max(0.25, 0.8 - r * 0.65) && z > 7.55 - r && z < 10.55) return true;
     if (z >= 9.8 + r * 0.4 && x * x + z * z <= (10.8 - r * 0.5) ** 2 && (z >= 10.25 || Math.abs(x) >= 0.85 + r * 0.4)) return true;
     if (x * x + z * z > 9.4 * 9.4 || x - r < -9.2 || z + r > 7.55) return false;
     if (x > -5.3 - r && x < -0.7 + r && z > -3.9 - r && z < 0.2 + r) return false;
-    return OBS.every(o => Math.hypot(x - o[0], z - o[1]) > o[2] + r);
+    return OBS.every(o => (o[3] && !o[3]()) || Math.hypot(x - o[0], z - o[1]) > o[2] + r);
   };
   const pick = r => {
     for (let i = 0; i < 60; i++) {
@@ -433,8 +433,9 @@ const INS = [[-9.7, -7.2, 0.5], [1.9, 2.3, 0.6], [3.4, 2.3, 0.6], [4.9, 2.3, 0.6
   App.far = far;
   App.free = free;
   App.pick = pick;
-  App.addObstacle = (x, z, r) => {
-    if (!OBS.some(o => Math.hypot(o[0] - x, o[1] - z) < 0.2)) OBS.push([x, z, r]);
+  App.addObstacle = (x, z, r, activeFn) => {
+    if (activeFn) { OBS.push([x, z, r, activeFn]); return; }
+    if (!OBS.some(o => !o[3] && Math.hypot(o[0] - x, o[1] - z) < 0.2)) OBS.push([x, z, r]);
   };
   App.stage = {
     trees,
@@ -524,5 +525,105 @@ const INS = [[-9.7, -7.2, 0.5], [1.9, 2.3, 0.6], [3.4, 2.3, 0.6], [4.9, 2.3, 0.6
         grassInst.instanceMatrix.needsUpdate = true;
       }
     }
+  };
+
+  // 預設月份展示台工廠（供 02.js～11.js 尚未客製前的預設 3D 主物件使用）
+  App.createMonthStub = function (month, name, accentHex) {
+    const file = String(month).padStart(2, '0') + '.js';
+    const RAD = 1.05;
+    let sx = 4.2, sz = -2.2;
+    const easelPos = App.easel && App.easel.group ? App.easel.group.position : null;
+    for (let pass = 0; pass < 2; pass++) {
+      const minClump = pass === 0 ? 1.2 : 0.5;
+      let found = false;
+      for (let i = 0; i < 180; i++) {
+        const a = rnd(0, PI * 2), d = Math.sqrt(Math.random()) * 8.0;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        if (x < -6.5 || z > 1.3) continue;
+        if (Math.hypot(x + 3.9, z - 0.75) < 1.9) continue;
+        if (easelPos && Math.hypot(x - easelPos.x, z - easelPos.z) < 2.0) continue;
+        if (trees.some(t => Math.hypot(x - t.g.position.x, z - t.g.position.z) < 2.1)) continue;
+        if (!free(x, z, RAD)) continue;
+        if (clumps.some(c => Math.hypot(x - c.x, z - c.z) < minClump)) continue;
+        sx = x; sz = z; found = true; break;
+      }
+      if (found) break;
+    }
+
+    const grp = new THREE.Group();
+    grp.position.set(sx, 0, sz);
+    grp.rotation.y = rnd(-0.4, 0.4);
+    grp.visible = false;
+    sc.add(grp);
+    App.addObstacle(sx, sz, RAD, () => grp.visible);
+
+    // 可愛木質圓形展示台與月份立牌
+    add(new THREE.CylinderGeometry(0.82, 0.9, 0.08, 22), M(0xf6efe4), 0, 0.04, 0, grp);
+    add(new THREE.CylinderGeometry(0.08, 0.1, 1.35, 10), M(0xb98a5a), 0, 0.68, -0.15, grp);
+    add(new THREE.BoxGeometry(1.15, 0.62, 0.09), M(0xfff7e6), 0, 1.25, -0.1, grp);
+    add(new THREE.BoxGeometry(1.22, 0.09, 0.14), M(accentHex), 0, 1.59, -0.1, grp);
+
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 128;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#fff7e6'; cx.fillRect(0, 0, 256, 128);
+    cx.strokeStyle = '#' + accentHex.toString(16).padStart(6, '0');
+    cx.lineWidth = 8; cx.strokeRect(6, 6, 244, 116);
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillStyle = '#5a4a42'; cx.font = 'bold 34px sans-serif';
+    cx.fillText(month + ' 月展示台', 128, 48);
+    cx.fillStyle = '#8a7a6e'; cx.font = '22px monospace';
+    cx.fillText(file + '（預設）', 128, 92);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.06, 0.53),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })
+    );
+    sign.position.set(0, 1.25, -0.05);
+    grp.add(sign);
+
+    const lanternMat = new THREE.MeshStandardMaterial({
+      color: accentHex,
+      emissive: accentHex,
+      emissiveIntensity: 0.15
+    });
+    add(new THREE.SphereGeometry(0.11, 10, 8), lanternMat, 0, 1.72, -0.1, grp);
+
+    // 每日 +1 可愛花球（1～31 朵繞展示台擺放）
+    const tokens = [];
+    const tokMat = M(accentHex, { roughness: 0.55 });
+    const ctrMat = M(0xfff3b0, { roughness: 0.5 });
+    const tokGeo = new THREE.SphereGeometry(0.08, 10, 8);
+    for (let i = 0; i < 31; i++) {
+      const ring = i < 12 ? 0 : i < 25 ? 1 : 2;
+      const cnt = ring === 0 ? 12 : ring === 1 ? 13 : 6;
+      const idx = ring === 0 ? i : ring === 1 ? i - 12 : i - 25;
+      const rad = ring === 0 ? 0.52 : ring === 1 ? 0.72 : 0.34;
+      const a = (idx / cnt) * PI * 2 + ring * 0.4;
+      const g = new THREE.Group();
+      g.position.set(Math.cos(a) * rad, 0.11 + (ring === 2 ? 0.06 : 0), Math.sin(a) * rad);
+      add(tokGeo, i % 2 ? ctrMat : tokMat, 0, 0, 0, g);
+      g.visible = false;
+      grp.add(g);
+      tokens.push(g);
+    }
+
+    let curDay = -1;
+    function sync() {
+      const t = App.getMonthTarget();
+      grp.visible = t.month === month;
+      if (!grp.visible) { curDay = -1; return; }
+      const d = cl(t.day, 1, 31);
+      if (d === curDay) return;
+      curDay = d;
+      tokens.forEach((tk, i) => { tk.visible = i < d; });
+    }
+    sync();
+    App.onMonthObjChange(sync);
+    App.onNightUpdate((dt, w, LV) => {
+      sync();
+      if (!grp.visible) return;
+      lanternMat.emissiveIntensity = 0.15 + 1.2 * LV;
+    });
+    App.registerMonthObject(month, { name, file, group: grp, sync });
   };
 })(window.TownApp);

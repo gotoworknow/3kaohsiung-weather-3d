@@ -1,9 +1,6 @@
 (function (App) {
-  const { PI, mon, rnd, cl, runtime } = App;
+  const { PI, rnd, cl, runtime } = App;
   const { sc, M, add, tmp } = App;
-
-  const isDecember = () => mon() === 11;
-  const twDay = () => new Date(Date.now() + 8 * 36e5).getUTCDate();
 
   // ========== 1. 隨機挑選北側草地空位 ==========
   const TREE_RADIUS = 1.45;
@@ -30,23 +27,22 @@
   }
 
   const [TX, TZ] = pickTreeSpot();
-  if (isDecember() && typeof App.addObstacle === 'function') {
-    App.addObstacle(TX, TZ, TREE_RADIUS);
-  }
 
   // ========== 2. 聖誕樹主物件（日系柔和可愛風） ==========
   const treeGrp = new THREE.Group();
   treeGrp.position.set(TX, 0, TZ);
   treeGrp.rotation.y = rnd(0, PI * 2);
-  treeGrp.visible = isDecember();
+  treeGrp.visible = false;
   sc.add(treeGrp);
 
-  // 白色毛氈樹裙與樹幹
+  if (typeof App.addObstacle === 'function') {
+    App.addObstacle(TX, TZ, TREE_RADIUS, () => treeGrp.visible);
+  }
+
   const skirtMat = M(0xfbf4e9);
   add(new THREE.CylinderGeometry(1.18, 1.24, 0.04, 28), skirtMat, 0, 0.02, 0, treeGrp);
   add(new THREE.CylinderGeometry(0.18, 0.25, 1.0, 12), M(0x8c5e3c), 0, 0.5, 0, treeGrp);
 
-  // 4 層柔和松針樹冠
   const foliageBase = [0x4ca66b, 0x56b474, 0x62c280, 0x70cf8c];
   const foliageMats = foliageBase.map(c => M(c, { roughness: 0.92 }));
   const layers = [
@@ -59,7 +55,6 @@
     add(new THREE.ConeGeometry(L.r, L.h, 22), foliageMats[i], 0, L.y, 0, treeGrp);
   });
 
-  // 樹頂五角星
   const starShape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const rad = i % 2 === 0 ? 0.24 : 0.105;
@@ -85,7 +80,6 @@
   });
   const starMesh = add(starGeo, starMat, 0, 3.58, 0, treeGrp);
 
-  // 粉彩裝飾球
   const ornCols = [0xff9aa2, 0xffe082, 0x8ecae6, 0xc7a8ff, 0xfff8f0];
   const ornMats = ornCols.map(c => M(c, { roughness: 0.4 }));
   const ornGeo = new THREE.SphereGeometry(0.075, 12, 10);
@@ -100,7 +94,6 @@
     }
   });
 
-  // 螺旋暖色聖誕燈串（夜晚發光閃爍）
   const fairyLights = [];
   const bulbGeo = new THREE.SphereGeometry(0.042, 8, 8);
   const bulbCols = [0xffe08a, 0xffb3c1, 0xa8e6cf, 0xfff3b0];
@@ -145,7 +138,6 @@
     add(new THREE.BoxGeometry(w, bodyH, d), bMat, 0, bodyH / 2, 0, g);
     add(new THREE.BoxGeometry(w * 1.06, lidH, d * 1.06), bMat, 0, h - lidH / 2, 0, g);
 
-    // 十字緞帶與蝴蝶結
     const rw = Math.min(w, d) * 0.2;
     add(new THREE.BoxGeometry(w * 1.08, h * 1.02, rw), rMat, 0, h * 0.51, 0, g);
     add(new THREE.BoxGeometry(rw, h * 1.02, d * 1.08), rMat, 0, h * 0.51, 0, g);
@@ -158,11 +150,9 @@
     return g;
   }
 
-  // 預先計算 31 個穩固不穿模的堆疊座標（底層 16、中層 11、頂層 4）
   const gifts = [];
   const placed = [];
 
-  // 底層 16 個（內圈 6 + 外圈 10）
   for (let i = 0; i < 16; i++) {
     const inner = i < 6;
     const ringCount = inner ? 6 : 10;
@@ -186,7 +176,6 @@
     placed.push({ x, z, w, d, topY: baseY + h });
   }
 
-  // 第二層 11 個（疊在底層禮盒上）
   const l2Order = [6, 8, 10, 12, 14, 0, 2, 4, 7, 11, 15];
   for (let i = 0; i < 11; i++) {
     const b = placed[l2Order[i]];
@@ -207,7 +196,6 @@
     placed.push({ x, z, w, d, topY: baseY + h });
   }
 
-  // 第三層 4 個（疊在第二層禮盒上）
   const l3Order = [16, 17, 18, 19];
   for (let i = 0; i < 4; i++) {
     const b = placed[l3Order[i]];
@@ -229,21 +217,26 @@
   }
 
   let curDayCount = -1;
-  function syncGifts(dayOverride) {
-    const active = isDecember();
+  function syncDecember() {
+    const t = App.getMonthTarget();
+    const active = t.month === 12;
     treeGrp.visible = active;
-    if (!active) return;
+    if (!active) {
+      curDayCount = -1;
+      return;
+    }
 
-    const count = cl(dayOverride || twDay(), 1, 31);
+    const count = cl(t.day, 1, 31);
     if (count === curDayCount) return;
     curDayCount = count;
     gifts.forEach((g, i) => { g.visible = i < count; });
   }
-  syncGifts();
+  syncDecember();
+  App.onMonthObjChange(syncDecember);
 
   // ========== 4. 夜晚燈光與下雪效果掛鉤 ==========
   App.onNightUpdate((dt, w, LV) => {
-    syncGifts();
+    syncDecember();
     if (!treeGrp.visible) return;
 
     const tm = runtime.tm;
@@ -263,10 +256,18 @@
     });
   });
 
+  App.registerMonthObject(12, { name: '聖誕樹', file: '12.js', group: treeGrp, sync: syncDecember });
+
   App.december = {
     group: treeGrp,
     gifts,
-    setDay(d) { curDayCount = -1; syncGifts(d); },
-    getDayCount: () => (isDecember() ? curDayCount : 0)
+    setDay(d) {
+      App.S.objMode = 'manual';
+      App.S.objMonth = 12;
+      App.S.objDay = cl(Math.round(d), 1, 31);
+      App.emitMonthObjChange();
+      App.emitSyncUI();
+    },
+    getDayCount: () => (treeGrp.visible ? curDayCount : 0)
   };
 })(window.TownApp);

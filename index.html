@@ -63,6 +63,35 @@
       </select>
       <div id="weekday-desc"></div>
     </div>
+
+    <div class="control-row small-text">
+      <div>月份主物件（日期／隨機）</div>
+      <div class="month-obj-bar">
+        <select id="select-month-obj">
+          <option value="auto" selected>自動（依今天日期）</option>
+          <option value="random">隨機（月份與日期）</option>
+          <option value="1">1 月（01.js）</option>
+          <option value="2">2 月（02.js）</option>
+          <option value="3">3 月（03.js）</option>
+          <option value="4">4 月（04.js）</option>
+          <option value="5">5 月（05.js）</option>
+          <option value="6">6 月（06.js）</option>
+          <option value="7">7 月（07.js）</option>
+          <option value="8">8 月（08.js）</option>
+          <option value="9">9 月（09.js）</option>
+          <option value="10">10 月（10.js）</option>
+          <option value="11">11 月（11.js）</option>
+          <option value="12">12 月（12.js）</option>
+        </select>
+        <button id="btn-month-random" title="隨機切換月份與日期">🎲</button>
+      </div>
+      <label class="month-day-label">
+        <span>指定日期</span>
+        <b id="val-obj-day"></b>
+      </label>
+      <input type="range" id="input-obj-day" min="1" max="31" step="1">
+      <div id="month-obj-desc"></div>
+    </div>
   </aside>
 
   <div id="hud-bar"></div>
@@ -121,10 +150,20 @@
   <script defer src="config.js"></script>
   <script defer src="climate-data.js"></script>
 
-<!-- 2. 3D 場景與自然環境 -->
+  <!-- 2. 3D 場景與自然環境 -->
   <script defer src="stage-base.js"></script>
   <script defer src="easel.js"></script>
   <script defer src="01.js"></script>
+  <script defer src="02.js"></script>
+  <script defer src="03.js"></script>
+  <script defer src="04.js"></script>
+  <script defer src="05.js"></script>
+  <script defer src="06.js"></script>
+  <script defer src="07.js"></script>
+  <script defer src="08.js"></script>
+  <script defer src="09.js"></script>
+  <script defer src="10.js"></script>
+  <script defer src="11.js"></script>
   <script defer src="12.js"></script>
   <script defer src="atmosphere.js"></script>
   <script defer src="waterfront.js"></script>

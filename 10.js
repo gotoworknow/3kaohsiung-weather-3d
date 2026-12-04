@@ -1,0 +1,1 @@
+(function (App) { App.createMonthStub(10, '預設展示台', 0xf4a261); })(window.TownApp);

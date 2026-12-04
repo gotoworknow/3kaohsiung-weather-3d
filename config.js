@@ -24,6 +24,7 @@
     dirN: d => ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.round(d / 45) % 8],
     sgn: h => (h >= 0 ? '+' : '−') + Math.abs(h).toFixed(2) + ' m',
     midTW: () => Math.floor((Date.now() + 288e5) / 864e5) * 864e5 - 288e5,
+    twNow: () => new Date(Date.now() + 8 * 36e5),
     dayIdx: () => {
       const v = App.S.weekday;
       return (v === undefined || v === '' || v == 'auto') ? new Date(App.midTW() + 12 * 36e5).getUTCDay() : +v;
@@ -31,6 +32,27 @@
     dayCount: () => {
       const d = App.dayIdx();
       return d === 0 ? 7 : d;
+    },
+    daysInMonth: (m, y) => new Date(Date.UTC(y || App.twNow().getUTCFullYear(), m, 0)).getUTCDate(),
+    getMonthTarget: () => {
+      const S = App.S;
+      if (S.objMode === 'auto') {
+        const d = App.twNow();
+        return { month: d.getUTCMonth() + 1, day: d.getUTCDate(), mode: 'auto' };
+      }
+      const m = App.cl(Math.round(S.objMonth || 1), 1, 12);
+      const maxD = App.daysInMonth(m);
+      const day = App.cl(Math.round(S.objDay || 1), 1, maxD);
+      return { month: m, day, mode: S.objMode };
+    },
+    rollRandomMonthObj: () => {
+      const m = 1 + Math.floor(Math.random() * 12);
+      const maxD = App.daysInMonth(m);
+      const day = 1 + Math.floor(Math.random() * maxD);
+      App.S.objMode = 'random';
+      App.S.objMonth = m;
+      App.S.objDay = day;
+      App.emitMonthObjChange();
     },
     tpe: () => (Date.now() / 36e5 + 8) % 24,
     mon: () => new Date(Date.now() + 8 * 36e5).getUTCMonth(),
@@ -92,7 +114,8 @@
     // 共用氣象與執行狀態
     S: {
       temp: 29, app: 33, wx: 'cloudy', precip: 0, wind: 10, dir: 200,
-      T: 12, season: 'auto', sr: 5.8, ss: 18.4, phase: 0.5, mode: 'live', weekday: 'auto'
+      T: 12, season: 'auto', sr: 5.8, ss: 18.4, phase: 0.5, mode: 'live', weekday: 'auto',
+      objMode: 'auto', objMonth: 12, objDay: 1
     },
     runtime: {
       NIGHT: false, LV: 0, WY: -1.2, tm: 0,
@@ -100,16 +123,26 @@
       az: 0.5, el: 0.4, dist: 27, dg: null, lastTouch: -9
     },
 
-    // 跨模組事件掛鉤 (解耦夜晚燈光、潮汐重算、UI 同步)
+    // 跨模組事件掛鉤 (解耦夜晚燈光、潮汐重算、UI 同步、月份主物件)
     _nightHandlers: [],
     _tideHandlers: [],
     _syncHandlers: [],
+    _monthObjHandlers: [],
+    _monthRegistry: {},
     onNightUpdate(fn) { this._nightHandlers.push(fn); },
     onTideReady(fn) { this._tideHandlers.push(fn); },
     onSyncUI(fn) { this._syncHandlers.push(fn); },
+    onMonthObjChange(fn) { this._monthObjHandlers.push(fn); },
     emitNightUpdate(dt, w, lv, night) { this._nightHandlers.forEach(fn => fn(dt, w, lv, night)); },
     emitTideReady() { this._tideHandlers.forEach(fn => fn()); },
     emitSyncUI() { this._syncHandlers.forEach(fn => fn()); },
+    emitMonthObjChange() { this._monthObjHandlers.forEach(fn => fn()); },
+    registerMonthObject(month, meta) {
+      this._monthRegistry[month] = Object.assign({
+        month,
+        file: String(month).padStart(2, '0') + '.js'
+      }, meta || {});
+    },
 
     // 預設地面高度查詢（由 waterfront.js 覆寫加上小橋高度）
     bridgeY: () => 0

@@ -22,6 +22,41 @@
     CT.map(c => `<div class="control-row"><label>${c[1]}<b id="val-${c[0]}"></b></label><input type="range" id="input-${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}"></div>`).join('') +
     '<div class="control-row small-text" id="astro-summary"></div>';
 
+  // 自動更新月份下拉選單中的各月名稱
+  if ($('select-month-obj')) {
+    Object.keys(App._monthRegistry || {}).forEach(m => {
+      const opt = $('select-month-obj').querySelector(`option[value="${m}"]`);
+      const meta = App._monthRegistry[m];
+      if (opt && meta && meta.name) {
+        opt.textContent = `${m} 月（${meta.file} ${meta.name}）`;
+      }
+    });
+  }
+
+  function syncMonthObjUI() {
+    const sel = $('select-month-obj');
+    const dayInput = $('input-obj-day');
+    const dayVal = $('val-obj-day');
+    const desc = $('month-obj-desc');
+    if (!sel || !dayInput) return;
+
+    const t = App.getMonthTarget();
+    const maxD = App.daysInMonth(t.month);
+    sel.value = S.objMode === 'auto' ? 'auto' : S.objMode === 'random' ? 'random' : String(t.month);
+    dayInput.max = String(maxD);
+    if (document.activeElement !== dayInput) dayInput.value = String(t.day);
+    if (dayVal) dayVal.textContent = `${t.month} 月 ${t.day} 日`;
+
+    if (desc) {
+      const meta = (App._monthRegistry || {})[t.month];
+      const file = String(t.month).padStart(2, '0') + '.js';
+      const prefix = t.mode === 'random' ? '🎲 隨機：' : t.mode === 'auto' ? '📅 今日：' : '🗓 指定：';
+      desc.textContent = meta
+        ? `${prefix}${t.month} 月 ${t.day} 日｜${meta.name}（${file}）`
+        : `${prefix}${t.month} 月 ${t.day} 日｜尚未載入 ${file}`;
+    }
+  }
+
   function sync() {
     CT.forEach(c => {
       const k = c[0], v = S[k];
@@ -32,6 +67,7 @@
     $('select-season').value = S.season;
     const A = climate.astro(), f = n => (n == null ? '—' : fmt(n));
     $('astro-summary').innerHTML = '☀ 日出 ' + f(A.sr) + '　日落 ' + f(A.ss) + '<br>🌙 月出 ' + f(A.mr) + '　月落 ' + f(A.ms) + '<br>月亮亮面 ' + Math.round((1 - Math.cos(2 * PI * S.phase)) / 2 * 100) + '%（SunCalc）';
+    syncMonthObjUI();
   }
 
   function setPlay(v) {
@@ -68,6 +104,41 @@
   $('chk-auto-rotate').onchange = e => { runtime.autoRot = e.target.checked; runtime.lastTouch = -9; };
   $('select-rotate-speed').onchange = e => { runtime.rotSp = +e.target.value; };
   $('select-weekday').onchange = e => { S.weekday = e.target.value; waterfront.syncDay(); };
+
+  if ($('select-month-obj')) {
+    $('select-month-obj').onchange = e => {
+      const v = e.target.value;
+      if (v === 'auto') {
+        S.objMode = 'auto';
+        App.emitMonthObjChange();
+      } else if (v === 'random') {
+        App.rollRandomMonthObj();
+      } else {
+        const prev = App.getMonthTarget();
+        S.objMode = 'manual';
+        S.objMonth = +v;
+        S.objDay = App.cl(S.objMode === 'manual' ? prev.day : App.twNow().getUTCDate(), 1, App.daysInMonth(S.objMonth));
+        App.emitMonthObjChange();
+      }
+      syncMonthObjUI();
+    };
+  }
+  if ($('btn-month-random')) {
+    $('btn-month-random').onclick = () => {
+      App.rollRandomMonthObj();
+      syncMonthObjUI();
+    };
+  }
+  if ($('input-obj-day')) {
+    $('input-obj-day').oninput = e => {
+      const cur = App.getMonthTarget();
+      S.objMode = 'manual';
+      S.objMonth = cur.month;
+      S.objDay = +e.target.value;
+      App.emitMonthObjChange();
+      syncMonthObjUI();
+    };
+  }
 
   $('panel-hide').onclick = () => { $('control-panel').className = 'is-hidden'; $('panel-toggle').style.display = 'block'; };
   $('panel-toggle').onclick = () => { $('control-panel').className = ''; $('panel-toggle').style.display = 'none'; };
@@ -208,7 +279,7 @@
     chart.update('none');
   }
 
-// 3D 物件點擊偵測（布告欄 + 每日一圖畫架）
+  // 3D 物件點擊偵測（布告欄 + 每日一圖畫架）
   const ray = new THREE.Raycaster(), mv2 = new THREE.Vector2();
   let pd = null;
   const isChildOf = (obj, root) => {
@@ -235,7 +306,7 @@
     pd = null;
   });
   cv.addEventListener('pointermove', e => { if (!runtime.dg) cv.style.cursor = hitTarget(e) ? 'pointer' : ''; });
-  
+
   App.onSyncUI(sync);
 
   App.ui = {
