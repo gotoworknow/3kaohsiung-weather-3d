@@ -1,8 +1,8 @@
 (function (App) {
-  const { $, PI, runtime } = App;
+  const { $, PI } = App;
   const { sc, M, add } = App;
 
-// 隨機挑選北側草地空位（避開港口、馬路、屋門口、樹木與長草叢）
+  // 隨機挑選北側草地空位（避開港口、馬路、屋門口、樹木與長草叢）
   const E_RADIUS = 1.15;
   function pickEaselSpot() {
     const clumps = (App.stage && App.stage.clumps) || [];
@@ -24,13 +24,14 @@
   const [EX, EZ] = pickEaselSpot();
   if (typeof App.addObstacle === 'function') App.addObstacle(EX, EZ, E_RADIUS);
 
-  const PRIMARY_BASE = 'https://willow-god.github.io/daily-image/';
-  const BACKUP_BASE = 'https://raw.githubusercontent.com/willow-god/daily-image/page/';
+  // raw.githubusercontent.com 具備完整 Access-Control-Allow-Origin: *，相容 file:// (origin 'null')
+  const PRIMARY_BASE = 'https://raw.githubusercontent.com/willow-god/daily-image/page/';
+  const BACKUP_BASE = 'https://willow-god.github.io/daily-image/';
+  const IS_FILE = location.protocol === 'file:';
 
   // ========== 3D 木質三腳畫架模型 ==========
   const easelGrp = new THREE.Group();
   easelGrp.position.set(EX, 0, EZ);
-  // 朝向前方廣場與主視角方向，帶一點自然隨機偏角
   easelGrp.rotation.y = Math.atan2(2 - EX, 9 - EZ) + App.rnd(-0.45, 0.45);
   sc.add(easelGrp);
 
@@ -136,18 +137,15 @@
   }
 
   function applyWarmPaperFilter(ctx, x, y, w, h) {
-    // 柔暖米色濾鏡，降低攝影刺眼高對比以融入小鎮色調
     ctx.fillStyle = 'rgba(255, 240, 210, 0.16)';
     ctx.fillRect(x, y, w, h);
 
-    // 柔和四角暈影
     const g = ctx.createRadialGradient(x + w / 2, y + h / 2, w * 0.28, x + w / 2, y + h / 2, w * 0.65);
     g.addColorStop(0, 'rgba(255, 248, 232, 0)');
     g.addColorStop(1, 'rgba(250, 238, 214, 0.24)');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
 
-    // 細微畫紙紋理線條
     ctx.fillStyle = 'rgba(255, 252, 245, 0.05)';
     for (let i = 0; i < h; i += 6) ctx.fillRect(x, y + i, w, 1);
   }
@@ -179,7 +177,6 @@
     ctx.fillStyle = sky;
     ctx.fillRect(px, py, pw, ph);
 
-    // 暖陽與雲朵
     ctx.fillStyle = 'rgba(255, 224, 130, 0.9)';
     ctx.beginPath(); ctx.arc(590, 118, 42, 0, PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
@@ -187,7 +184,6 @@
       ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, PI * 2); ctx.fill();
     });
 
-    // 遠方 85 大樓可愛剪影與海面
     ctx.fillStyle = '#8db7c9';
     ctx.fillRect(520, 188, 34, 130);
     ctx.fillRect(505, 232, 64, 86);
@@ -198,7 +194,6 @@
     ctx.fillStyle = '#b7e39a';
     ctx.beginPath(); ctx.moveTo(px, 330); ctx.quadraticCurveTo(220, 275, 420, 330); ctx.lineTo(px, 360); ctx.closePath(); ctx.fill();
 
-    // 小紅屋頂
     ctx.fillStyle = '#fff1dc'; ctx.fillRect(160, 268, 80, 48);
     ctx.fillStyle = '#f5a39b'; ctx.beginPath(); ctx.moveTo(150, 268); ctx.lineTo(200, 232); ctx.lineTo(250, 268); ctx.closePath(); ctx.fill();
 
@@ -213,7 +208,6 @@
     ctx.fillStyle = '#fdf8ec';
     ctx.fillRect(0, 0, 768, 480);
 
-    // Cover 等比例填滿裁切
     const ir = img.width / img.height, br = pw / ph;
     let sx = 0, sy = 0, sw = img.width, sh = img.height;
     if (ir > br) { sw = img.height * br; sx = (img.width - sw) / 2; }
@@ -237,6 +231,18 @@
     return String(s || '');
   }
 
+  function toRelPath(rawUrl) {
+    if (!rawUrl) return '';
+    const s = String(rawUrl).trim();
+    const m = s.match(/(?:^|\/)(daily\.webp|picture\/[^?#]+)$/i);
+    if (m) return m[1];
+    if (!/^https?:\/\//i.test(s)) {
+      const clean = s.replace(/^\/+/, '');
+      return clean.includes('/') ? clean : 'picture/' + clean;
+    }
+    return '';
+  }
+
   function fallbackLast30Dates(base) {
     const list = [];
     const now = new Date(Date.now() + 288e5);
@@ -246,12 +252,13 @@
       const m = String(d.getUTCMonth() + 1).padStart(2, '0');
       const day = String(d.getUTCDate()).padStart(2, '0');
       const ds = `${y}-${m}-${day}`;
+      const rel = i === 0 ? 'daily.webp' : `picture/${ds}.webp`;
       list.push({
         date: ds,
         title: i === 0 ? '今日 Bing 精選桌布' : `${ds} 歷史精選桌布`,
         copyright: 'Bing 每日一圖（willow-god/daily-image）',
-        url: i === 0 ? base + 'daily.webp' : base + `picture/${ds}.webp`,
-        backupUrl: i === 0 ? BACKUP_BASE + 'daily.webp' : BACKUP_BASE + `picture/${ds}.webp`
+        url: base + rel,
+        backupUrl: IS_FILE ? '' : BACKUP_BASE + rel
       });
     }
     return list;
@@ -276,26 +283,21 @@
       }
       if (!title) title = idx === 0 ? '今日 Bing 精選桌布' : `${date || '歷史'} 精選桌布`;
 
-      let rel = e.url || e.path || e.webp || e.file || e.src || '';
-      if (rel && !/^https?:\/\//i.test(rel)) {
-        rel = rel.replace(/^\/+/, '');
-        if (!rel.includes('/')) rel = 'picture/' + rel;
-      } else if (!rel && date) {
-        rel = idx === 0 ? 'daily.webp' : `picture/${date}.webp`;
-      }
+      const rawUrl = e.url || e.path || e.webp || e.file || e.src || '';
+      const rel = toRelPath(rawUrl) || (date ? (idx === 0 ? 'daily.webp' : `picture/${date}.webp`) : 'daily.webp');
       return {
         date: date || '今日',
         title,
         copyright: copyright || '© Bing / 原作者（僅供個人學習展示）',
-        url: rel ? (/^https?:\/\//i.test(rel) ? rel : base + rel) : base + 'daily.webp',
-        backupUrl: rel ? (/^https?:\/\//i.test(rel) ? rel : BACKUP_BASE + rel) : BACKUP_BASE + 'daily.webp'
+        url: base + rel,
+        backupUrl: IS_FILE ? '' : BACKUP_BASE + rel
       };
     }).filter(it => it.url);
 
     items.sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
     if (items.length) {
       items[0].url = base + 'daily.webp';
-      items[0].backupUrl = BACKUP_BASE + 'daily.webp';
+      items[0].backupUrl = IS_FILE ? '' : BACKUP_BASE + 'daily.webp';
       return items.slice(0, 30);
     }
     return fallbackLast30Dates(base);
@@ -343,23 +345,26 @@
     }
   }
 
+  async function fetchIndexJson(base) {
+    const res = await fetch(base + 'picture/index.json');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  }
+
   async function initDailyImage() {
     drawLoadingPainting();
-    try {
-      let res = await fetch(PRIMARY_BASE + 'picture/index.json');
-      if (!res.ok) {
-        activeBase = BACKUP_BASE;
-        res = await fetch(BACKUP_BASE + 'picture/index.json');
+    let json = null;
+    const bases = IS_FILE ? [PRIMARY_BASE] : [PRIMARY_BASE, BACKUP_BASE];
+    for (const base of bases) {
+      try {
+        json = await fetchIndexJson(base);
+        activeBase = base;
+        break;
+      } catch (e) {
+        // 嘗試下一個圖源
       }
-      if (res.ok) {
-        const json = await res.json();
-        gallery = normalizeIndex(json, activeBase);
-      } else {
-        gallery = fallbackLast30Dates(PRIMARY_BASE);
-      }
-    } catch (e) {
-      gallery = fallbackLast30Dates(PRIMARY_BASE);
     }
+    gallery = json ? normalizeIndex(json, activeBase) : fallbackLast30Dates(PRIMARY_BASE);
     populateDateSelect();
     selectArtwork(0);
   }
