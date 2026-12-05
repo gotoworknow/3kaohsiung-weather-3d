@@ -6,15 +6,15 @@
   junGrp.visible = false;
   sc.add(junGrp);
 
-  // ========== 1. 愛河龍舟位置（浮於小橋東側河道中央 x = 3.2, z = 8.6） ==========
-  const BOAT_X = 3.2;
+  // ========== 1. 愛河龍舟位置（停泊於小橋西側較寬敞河道中央 x = -4.9, z = 8.6） ==========
+  const BOAT_X = -4.9;
   const BOAT_Z = RZC; // 8.6
 
   const boatGrp = new THREE.Group();
   boatGrp.position.set(BOAT_X, runtime.WY, BOAT_Z);
   junGrp.add(boatGrp);
 
-  // 河面水波紋圈（緊貼水面隨波呼吸）
+  // 河面水波紋圈（配合 2 倍船長同步加長，緊貼水面隨波呼吸）
   const rippleMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
@@ -22,49 +22,50 @@
     depthWrite: false
   });
   const rippleShape = new THREE.Shape();
-  rippleShape.moveTo(-1.45, 0);
-  rippleShape.quadraticCurveTo(-0.7, 0.42, 0, 0.44);
-  rippleShape.quadraticCurveTo(0.7, 0.42, 1.45, 0);
-  rippleShape.quadraticCurveTo(0.7, -0.42, 0, -0.44);
-  rippleShape.quadraticCurveTo(-0.7, -0.42, -1.45, 0);
+  rippleShape.moveTo(-2.90, 0);
+  rippleShape.quadraticCurveTo(-1.40, 0.60, 0, 0.62);
+  rippleShape.quadraticCurveTo(1.40, 0.60, 2.90, 0);
+  rippleShape.quadraticCurveTo(1.40, -0.60, 0, -0.62);
+  rippleShape.quadraticCurveTo(-1.40, -0.60, -2.90, 0);
   const rippleGeo = new THREE.ShapeGeometry(rippleShape);
   rippleGeo.rotateX(-PI / 2);
   const rippleMesh = new THREE.Mesh(rippleGeo, rippleMat);
   rippleMesh.position.set(BOAT_X, runtime.WY + 0.01, BOAT_Z);
   junGrp.add(rippleMesh);
 
-  // ========== 2. 龍舟船身、龍頭、龍尾、大鼓與船槳 ==========
+  // ========== 2. 龍舟船身（加長 100% 至 5.4m）、龍頭、龍尾、大鼓與船槳 ==========
   const hullRedMat = M(0xd94b4b, { roughness: 0.65 });
   const hullCreamMat = M(0xfff5e4, { roughness: 0.72 });
   const deckWoodMat = M(0xc89a64, { roughness: 0.85 });
   const goldMat = M(0xf4c44e, { roughness: 0.38, metalness: 0.25 });
   const trimTealMat = M(0x2aa6a0, { roughness: 0.68 });
 
-  // 流線雙尖龍舟船體
+  // 流線雙尖龍舟船體（x: -2.70 ~ +2.70，寬 z: -0.50 ~ +0.50）
   const hullShape = new THREE.Shape();
-  hullShape.moveTo(-1.35, 0);
-  hullShape.quadraticCurveTo(-0.75, 0.34, 0, 0.35);
-  hullShape.quadraticCurveTo(0.75, 0.34, 1.35, 0);
-  hullShape.quadraticCurveTo(0.75, -0.34, 0, -0.35);
-  hullShape.quadraticCurveTo(-0.75, -0.34, -1.35, 0);
-  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.30, bevelEnabled: false });
+  hullShape.moveTo(-2.70, 0);
+  hullShape.quadraticCurveTo(-1.50, 0.49, 0, 0.50);
+  hullShape.quadraticCurveTo(1.50, 0.49, 2.70, 0);
+  hullShape.quadraticCurveTo(1.50, -0.49, 0, -0.50);
+  hullShape.quadraticCurveTo(-1.50, -0.49, -2.70, 0);
+  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.42, bevelEnabled: false });
   hullGeo.rotateX(-PI / 2);
-  hullGeo.translate(0, -0.12, 0);
+  hullGeo.translate(0, -0.18, 0);
   add(hullGeo, [hullCreamMat, hullRedMat], 0, 0, 0, boatGrp);
 
-  // 甲板木台與兩側橫木條
-  const deckGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.04, bevelEnabled: false });
+  // 甲板木台與兩側金色舷緣橫木條
+  const deckGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.05, bevelEnabled: false });
   deckGeo.rotateX(-PI / 2);
   deckGeo.scale(0.92, 1, 0.84);
-  add(deckGeo, deckWoodMat, 0, 0.13, 0, boatGrp);
+  add(deckGeo, deckWoodMat, 0, 0.18, 0, boatGrp);
 
-  [-0.31, 0.31].forEach(z => {
-    add(new THREE.BoxGeometry(1.75, 0.05, 0.04), goldMat, 0, 0.20, z, boatGrp);
+  [-0.45, 0.45].forEach(z => {
+    add(new THREE.BoxGeometry(3.45, 0.07, 0.055), goldMat, 0, 0.27, z, boatGrp);
   });
 
-  // 船首 Q 版金紅龍頭（朝 +X 方向）
+  // 船首 Q 版金紅龍頭（放大 1.45 倍，朝 +X 方向）
   const headGrp = new THREE.Group();
-  headGrp.position.set(1.30, 0.12, 0);
+  headGrp.position.set(2.60, 0.18, 0);
+  headGrp.scale.setScalar(1.45);
   boatGrp.add(headGrp);
 
   const neck = add(new THREE.CylinderGeometry(0.11, 0.14, 0.38, 12), hullRedMat, 0.08, 0.16, 0, headGrp);
@@ -79,9 +80,10 @@
   });
   add(new THREE.ConeGeometry(0.045, 0.11, 6), hullRedMat, 0.10, 0.48, 0, headGrp).rotation.z = 0.35;
 
-  // 船尾翹起龍尾（朝 -X 方向）
+  // 船尾翹起龍尾（放大 1.45 倍，朝 -X 方向）
   const tailGrp = new THREE.Group();
-  tailGrp.position.set(-1.30, 0.12, 0);
+  tailGrp.position.set(-2.60, 0.18, 0);
+  tailGrp.scale.setScalar(1.45);
   boatGrp.add(tailGrp);
 
   const tailStem = add(new THREE.CylinderGeometry(0.06, 0.11, 0.42, 10), hullRedMat, -0.08, 0.18, 0, tailGrp);
@@ -90,17 +92,22 @@
   tailFin.rotation.z = 0.72;
   tailFin.scale.set(1, 1, 0.3);
 
-  // 龍舟大鼓與小三角旗
-  add(new THREE.BoxGeometry(0.24, 0.14, 0.26), deckWoodMat, 0.86, 0.22, 0, boatGrp);
-  const drum = add(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 16), hullRedMat, 0.86, 0.33, 0, boatGrp);
+  // 龍舟大鼓與小三角旗（放大後置於船頭靠前處 x = +1.78）
+  const drumGrp = new THREE.Group();
+  drumGrp.position.set(1.78, 0.23, 0);
+  drumGrp.scale.setScalar(1.4);
+  boatGrp.add(drumGrp);
+  add(new THREE.BoxGeometry(0.24, 0.14, 0.26), deckWoodMat, 0, 0.07, 0, drumGrp);
+  const drum = add(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 16), hullRedMat, 0, 0.18, 0, drumGrp);
   drum.rotation.z = PI / 2;
-  add(new THREE.CylinderGeometry(0.12, 0.12, 0.19, 14), hullCreamMat, 0.86, 0.33, 0, boatGrp).rotation.z = PI / 2;
+  add(new THREE.CylinderGeometry(0.12, 0.12, 0.19, 14), hullCreamMat, 0, 0.18, 0, drumGrp).rotation.z = PI / 2;
 
-  add(new THREE.CylinderGeometry(0.014, 0.014, 0.48, 6), goldMat, 1.08, 0.38, 0, boatGrp);
-  const flag = add(new THREE.ConeGeometry(0.10, 0.22, 3), hullRedMat, 0.99, 0.54, 0, boatGrp);
+  add(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 6), goldMat, 2.22, 0.54, 0, boatGrp);
+  const flag = add(new THREE.ConeGeometry(0.14, 0.32, 3), hullRedMat, 2.08, 0.76, 0, boatGrp);
   flag.rotation.z = PI / 2;
   flag.scale.set(1, 1, 0.12);
 
+  // 船尾暖色燈籠
   const boatBulbMat = new THREE.MeshBasicMaterial({ color: 0xf1e6cc });
   const boatLanternMat = new THREE.MeshStandardMaterial({
     color: 0xff9f68,
@@ -108,32 +115,34 @@
     emissive: 0xffa64d,
     emissiveIntensity: 0.15
   });
-  add(new THREE.CylinderGeometry(0.012, 0.012, 0.40, 6), deckWoodMat, -0.98, 0.34, 0, boatGrp);
-  const bLantern = add(new THREE.SphereGeometry(0.09, 10, 8), boatLanternMat, -0.98, 0.54, 0, boatGrp);
+  add(new THREE.CylinderGeometry(0.016, 0.016, 0.56, 6), deckWoodMat, -2.02, 0.48, 0, boatGrp);
+  const bLantern = add(new THREE.SphereGeometry(0.125, 10, 8), boatLanternMat, -2.02, 0.76, 0, boatGrp);
   bLantern.scale.y = 1.15;
-  add(new THREE.SphereGeometry(0.04, 8, 6), boatBulbMat, -0.98, 0.54, 0, boatGrp).castShadow = false;
-  const boatLamp = new THREE.PointLight(0xffdca0, 0, 5.8, 1.6);
-  boatLamp.position.set(0, 0.72, 0);
+  add(new THREE.SphereGeometry(0.055, 8, 6), boatBulbMat, -2.02, 0.76, 0, boatGrp).castShadow = false;
+  const boatLamp = new THREE.PointLight(0xffdca0, 0, 7.5, 1.5);
+  boatLamp.position.set(0, 0.95, 0);
   boatGrp.add(boatLamp);
 
-  // 兩側 12 支木槳
+  // 兩側 18 支木槳（9 對，配合河道寬度微收角避免碰壁）
   const paddles = [];
-  for (let i = 0; i < 6; i++) {
-    const px = -0.75 + i * 0.30;
+  for (let i = 0; i < 9; i++) {
+    const px = -1.68 + i * 0.41;
     [-1, 1].forEach(side => {
       const piv = new THREE.Group();
-      piv.position.set(px, 0.19, side * 0.30);
+      piv.position.set(px, 0.27, side * 0.44);
       boatGrp.add(piv);
 
-      const shaft = add(new THREE.CylinderGeometry(0.014, 0.014, 0.42, 6), deckWoodMat, 0, -0.10, side * 0.12, piv);
-      shaft.rotation.x = side * 0.85;
-      const blade = add(new THREE.BoxGeometry(0.08, 0.18, 0.014), side > 0 ? trimTealMat : hullRedMat, 0, -0.24, side * 0.25, piv);
-      blade.rotation.x = side * 0.85;
-      paddles.push({ piv, side, ph: i * 0.55 });
+      const shaft = add(new THREE.CylinderGeometry(0.018, 0.018, 0.54, 6), deckWoodMat, 0, -0.14, side * 0.11, piv);
+      shaft.rotation.x = side * 0.58;
+      const blade = add(new THREE.BoxGeometry(0.11, 0.24, 0.018), side > 0 ? trimTealMat : hullRedMat, 0, -0.34, side * 0.23, piv);
+      blade.rotation.x = side * 0.58;
+      paddles.push({ piv, side, ph: i * 0.52 });
     });
   }
 
-  // ========== 3. 每日 +1：龍舟上小肉粽 / 香包 / 艾草（6/1～6/30 共 30 件） ==========
+  // ========== 3. 每日 +1：放大版小肉粽 / 香包 / 艾草（6/1～6/30 共 30 件） ==========
+  const ITEM_SCALE = 1.55;
+
   // 3-1 小肉粽（共 10 顆）
   const leafCols = [0x6da34d, 0x5b8e3e, 0x7cb357];
   const leafMats = leafCols.map(c => M(c, { roughness: 0.75 }));
@@ -150,10 +159,11 @@
     const belt = add(beltGeo, sMat, 0, 0.045, 0, g);
     belt.rotation.x = PI / 2;
     add(new THREE.SphereGeometry(0.012, 6, 6), sMat, 0, 0.116, 0, g);
+    g.scale.setScalar(ITEM_SCALE);
     return g;
   }
 
-  // 3-2 端午香包（共 10 個：日系柔彩刺繡包身 + 金領環 + 下緣流蘇與頂部吊繩）
+  // 3-2 端午香包（共 10 個）
   const sachetCols = [0xff6b7a, 0xffd166, 0xff9aa2, 0x7ec8ff, 0xc7a8ff];
   const sachetMats = sachetCols.map(c => M(c, { roughness: 0.58 }));
   const sachetBodyGeo = new THREE.ConeGeometry(0.068, 0.092, 4);
@@ -162,23 +172,20 @@
   function mkSachet(idx) {
     const g = new THREE.Group();
     const pMat = sachetMats[idx % sachetMats.length];
-    // 底部流蘇座（讓香包可穩穩置於甲板或堆疊層上）
     add(new THREE.CylinderGeometry(0.018, 0.032, 0.022, 8), goldMat, 0, 0.011, 0, g);
-    // 香包主袋（四角三角袋體 + 微壓扁呈現飽滿刺繡袋感）
     const pouch = add(sachetBodyGeo, pMat, 0, 0.064, 0, g);
     pouch.scale.set(1.05, 1, 0.72);
-    // 金邊束口與裝飾圓徽
     const collar = add(sachetTrimGeo, goldMat, 0, 0.050, 0, g);
     collar.rotation.x = PI / 2;
     collar.scale.set(1.05, 0.75, 1);
     add(new THREE.SphereGeometry(0.016, 8, 6), goldMat, 0, 0.062, 0.036, g).scale.z = 0.5;
-    // 頂端紅／金掛繩環
     const loop = add(new THREE.TorusGeometry(0.014, 0.004, 6, 10), hullRedMat, 0, 0.118, 0, g);
     loop.rotation.y = PI / 4;
+    g.scale.setScalar(ITEM_SCALE);
     return g;
   }
 
-  // 3-3 端午艾草（共 10 束：艾草＋菖蒲扇形葉束 + 喜慶紅綁帶）
+  // 3-3 端午艾草（共 10 束）
   const mugwortCols = [0x6ab06e, 0x438a5e, 0x80c784];
   const mugwortMats = mugwortCols.map(c => M(c, { roughness: 0.72 }));
   const leafBladeGeo = new THREE.ConeGeometry(0.022, 0.135, 5);
@@ -186,10 +193,8 @@
 
   function mkMugwort(idx) {
     const g = new THREE.Group();
-    // 束口短莖與紅緞帶
     add(new THREE.CylinderGeometry(0.020, 0.022, 0.04, 8), stemMat, 0, 0.02, 0, g);
     add(new THREE.CylinderGeometry(0.027, 0.025, 0.024, 10), hullRedMat, 0, 0.042, 0, g);
-    // 扇形展開的 6 片艾草與菖蒲長葉
     const leafAngles = [
       [-0.28, 0.05, 0],
       [-0.14, -0.06, 1],
@@ -204,38 +209,37 @@
       lf.rotation.z = a[0];
       lf.rotation.x = a[1];
     });
-    // 小金黃艾草花穗點綴
     add(new THREE.SphereGeometry(0.012, 6, 6), goldMat, -0.022, 0.145, 0.01, g);
     add(new THREE.SphereGeometry(0.011, 6, 6), goldMat, 0.024, 0.138, -0.01, g);
+    g.scale.setScalar(ITEM_SCALE);
     return g;
   }
 
-  // 甲板中央 20 格（底層 12 + 中層 6 + 頂層 2）專放小肉粽與香包，由中心向外擴展
+  // 加長甲板中央 20 格（底層 7×2 = 14 ＋ 上脊 6 = 20），間距寬敞方便觀察
   const centerSlots = [];
   const layer0 = [];
-  [-0.68, -0.32, 0.04, 0.40].forEach(x => {
-    [-0.14, 0, 0.14].forEach(z => layer0.push({ x, y: 0.17, z }));
-  });
-  layer0.sort((a, b) => Math.hypot(a.x + 0.14, a.z) - Math.hypot(b.x + 0.14, b.z));
+  for (let c = 0; c < 7; c++) {
+    const x = -1.65 + c * 0.46;
+    [-0.18, 0.18].forEach(z => layer0.push({ x, y: 0.23, z }));
+  }
+  layer0.sort((a, b) => Math.hypot(a.x + 0.27, a.z) - Math.hypot(b.x + 0.27, b.z));
   centerSlots.push(...layer0);
 
   const layer1 = [];
-  [-0.50, -0.14, 0.22].forEach(x => {
-    [-0.075, 0.075].forEach(z => layer1.push({ x, y: 0.258, z }));
-  });
-  layer1.sort((a, b) => Math.hypot(a.x + 0.14, a.z) - Math.hypot(b.x + 0.14, b.z));
+  for (let c = 0; c < 6; c++) {
+    const x = -1.42 + c * 0.46;
+    layer1.push({ x, y: 0.365, z: 0 });
+  }
+  layer1.sort((a, b) => Math.abs(a.x + 0.27) - Math.abs(b.x + 0.27));
   centerSlots.push(...layer1);
 
-  centerSlots.push({ x: -0.32, y: 0.344, z: 0 });
-  centerSlots.push({ x: 0.04, y: 0.344, z: 0 });
-
-  // 兩側船緣內側 10 格（左右各 5 束）專插艾草，從船中央往首尾交錯排列
-  const railXs = [-0.10, 0.19, -0.39, 0.48, -0.68];
+  // 兩側船緣內側 10 格（左右各 5 束）專插艾草，沿加長船身平均排列
+  const railXs = [-0.15, 0.50, -0.80, 1.15, -1.45];
   const railSlots = [];
   railXs.forEach((x, idx) => {
     const s1 = idx % 2 === 0 ? 1 : -1;
-    railSlots.push({ x, y: 0.17, z: s1 * 0.24, side: s1 });
-    railSlots.push({ x, y: 0.17, z: -s1 * 0.24, side: -s1 });
+    railSlots.push({ x, y: 0.23, z: s1 * 0.36, side: s1 });
+    railSlots.push({ x, y: 0.23, z: -s1 * 0.36, side: -s1 });
   });
 
   // 依每日 +1 順序組合 30 件物品：小肉粽 → 香包 → 艾草 循環出現
@@ -244,7 +248,7 @@
   let rIdx = 0;
 
   for (let i = 0; i < 30; i++) {
-    const kind = i % 3; // 0: 小肉粽, 1: 香包, 2: 艾草
+    const kind = i % 3;
     let mesh;
     if (kind === 0) {
       const s = centerSlots[cIdx++];
@@ -260,7 +264,7 @@
       const s = railSlots[rIdx++];
       mesh = mkMugwort(i);
       mesh.position.set(s.x, s.y, s.z);
-      mesh.rotation.x = s.side * 0.16; // 微微朝船緣外側自然斜插
+      mesh.rotation.x = s.side * 0.16;
       mesh.rotation.y = (i * 0.9) % (PI * 2);
     }
     mesh.visible = false;
@@ -299,21 +303,20 @@
     const windFactor = cl((+S.wind || 0) / 45, 0, 1);
     const waveAmp = 1 + flowFactor * 0.55 + windFactor * 0.85;
 
-    // 緊貼愛河即時水位升降，並做原地晃動（上下起伏＋左右橫搖＋前後縱搖）
-    const heave = Math.sin(tm * 2.1) * 0.024 * waveAmp;
-    const roll = Math.sin(tm * 1.85 + 0.4) * 0.048 * waveAmp;
-    const pitch = Math.cos(tm * 1.45) * 0.024 * waveAmp;
-    const yaw = Math.sin(tm * 0.75) * 0.028 * waveAmp;
+    const heave = Math.sin(tm * 2.1) * 0.026 * waveAmp;
+    const roll = Math.sin(tm * 1.85 + 0.4) * 0.042 * waveAmp;
+    const pitch = Math.cos(tm * 1.45) * 0.020 * waveAmp;
+    const yaw = Math.sin(tm * 0.75) * 0.022 * waveAmp;
 
     boatGrp.position.set(
-      BOAT_X + Math.sin(tm * 0.9) * 0.025,
+      BOAT_X + Math.sin(tm * 0.9) * 0.03,
       wy + heave,
       BOAT_Z + Math.cos(tm * 1.1) * 0.02
     );
     boatGrp.rotation.set(roll, yaw, pitch);
 
     rippleMesh.position.y = wy + 0.012;
-    const ripScale = 1 + Math.sin(tm * 2.1) * 0.045;
+    const ripScale = 1 + Math.sin(tm * 2.1) * 0.04;
     rippleMesh.scale.set(ripScale, 1, ripScale);
     rippleMat.opacity = 0.28 + 0.14 * (0.5 + 0.5 * Math.sin(tm * 2.1));
 
@@ -321,7 +324,7 @@
       p.piv.rotation.z = Math.sin(tm * 2.2 + p.ph) * 0.10 * waveAmp;
     });
 
-    boatLamp.intensity = 1.35 * LV;
+    boatLamp.intensity = 1.45 * LV;
     boatLanternMat.emissiveIntensity = 0.15 + 1.25 * LV;
     boatBulbMat.color.set(LV > 0.25 ? 0xffe08a : 0xf1e6cc);
   });
